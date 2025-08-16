@@ -1,0 +1,391 @@
+
+--== SERVICES ==--
+local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+local currentCamera = workspace.CurrentCamera
+
+--== MAIN GUI ==--
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "EGG_PREDICTOR_V2"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- Outer Border Frame (now draggable)
+local borderFrame = Instance.new("Frame", screenGui)
+borderFrame.Size = UDim2.new(0, 320, 0, 240)
+borderFrame.Position = UDim2.new(0.5, -160, 0.6, -120)
+borderFrame.BackgroundTransparency = 1
+borderFrame.Active = true
+borderFrame.Draggable = true -- Make the border draggable
+
+local borderStroke = Instance.new("UIStroke", borderFrame)
+borderStroke.Color = Color3.fromRGB(110, 170, 255)
+borderStroke.Thickness = 2
+
+-- Main Frame (do NOT make draggable)
+local mainFrame = Instance.new("Frame", borderFrame)
+mainFrame.Size = UDim2.new(1, -12, 1, -12)
+mainFrame.Position = UDim2.new(0, 6, 0, 6)
+mainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+mainFrame.BackgroundTransparency = 0.15
+mainFrame.Active = false
+mainFrame.Draggable = false
+mainFrame.BorderSizePixel = 0
+Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0, 12)
+
+--== TITLE ==--
+local title = Instance.new("TextLabel", mainFrame)
+title.Text = "EGG PREDICTOR V2"
+title.Size = UDim2.new(1, 0, 0, 38)
+title.Position = UDim2.new(0, 0, 0, 0)
+title.BackgroundTransparency = 1
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.Font = Enum.Font.GothamBlack -- Bolder font
+title.TextSize = 32
+title.TextXAlignment = Enum.TextXAlignment.Center
+
+--== TOGGLES & BUTTONS ==--
+local espToggleBtn = Instance.new("TextButton", mainFrame)
+espToggleBtn.Size = UDim2.new(1, -32, 0, 36)
+espToggleBtn.Position = UDim2.new(0, 16, 0, 46)
+espToggleBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+espToggleBtn.BorderSizePixel = 0
+espToggleBtn.Text = "ESP: ENABLED"
+espToggleBtn.Font = Enum.Font.GothamBlack -- Bolder font
+espToggleBtn.TextColor3 = Color3.fromRGB(90, 255, 190)
+espToggleBtn.TextSize = 22
+espToggleBtn.TextStrokeTransparency = 0.6
+Instance.new("UICorner", espToggleBtn).CornerRadius = UDim.new(0, 8)
+
+local rerollBtn = Instance.new("TextButton", mainFrame)
+rerollBtn.Size = UDim2.new(1, -32, 0, 36)
+rerollBtn.Position = UDim2.new(0, 16, 0, 92)
+rerollBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+rerollBtn.BorderSizePixel = 0
+rerollBtn.Text = "REROLL EGG"
+rerollBtn.Font = Enum.Font.GothamBlack -- Bolder font
+rerollBtn.TextColor3 = Color3.fromRGB(110, 170, 255)
+rerollBtn.TextSize = 20
+rerollBtn.TextStrokeTransparency = 0.6
+Instance.new("UICorner", rerollBtn).CornerRadius = UDim.new(0, 8)
+
+--== PRIORITY PETS ==--
+local priorityInput = Instance.new("TextBox", mainFrame)
+priorityInput.Size = UDim2.new(1, -32, 0, 30)
+priorityInput.Position = UDim2.new(0, 16, 0, 138)
+priorityInput.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+priorityInput.BorderSizePixel = 0
+priorityInput.Text = ""
+priorityInput.PlaceholderText = "Priority Pets (comma-separated)"
+priorityInput.Font = Enum.Font.GothamBold -- Cleaner, bold font
+priorityInput.TextColor3 = Color3.fromRGB(180, 180, 180)
+priorityInput.TextSize = 16
+priorityInput.TextXAlignment = Enum.TextXAlignment.Left
+Instance.new("UICorner", priorityInput).CornerRadius = UDim.new(0, 6)
+
+local priorityView = Instance.new("TextLabel", mainFrame)
+priorityView.Size = UDim2.new(1, -32, 0, 22)
+priorityView.Position = UDim2.new(0, 16, 0, 176)
+priorityView.BackgroundTransparency = 1
+priorityView.TextColor3 = Color3.fromRGB(110, 170, 255)
+priorityView.Font = Enum.Font.GothamBold
+priorityView.TextSize = 14
+priorityView.TextXAlignment = Enum.TextXAlignment.Center
+priorityView.Text = "Bunny, Dog, Cat..."
+
+priorityInput:GetPropertyChangedSignal("Text"):Connect(function()
+	priorityView.Text = priorityInput.Text ~= "" and priorityInput.Text or "Bunny, Dog, Cat..."
+end)
+
+--== CREDITS ==--
+local credit = Instance.new("TextLabel", mainFrame)
+credit.Size = UDim2.new(1, -20, 0, 18)
+credit.Position = UDim2.new(0, 10, 1, -22)
+credit.BackgroundTransparency = 1
+credit.TextColor3 = Color3.fromRGB(140, 140, 140)
+credit.Font = Enum.Font.Gotham
+credit.TextSize = 12
+credit.TextXAlignment = Enum.TextXAlignment.Center
+credit.Text = "Developed by Drei | Grow a Garden Tools v2.0"
+
+--== MINIMIZE BUTTON ==--
+local minimizeButton = Instance.new("TextButton", mainFrame)
+minimizeButton.Text = "-"
+minimizeButton.Size = UDim2.new(0, 30, 0, 30)
+minimizeButton.Position = UDim2.new(1, -37, 0, 7)
+minimizeButton.TextColor3 = Color3.new(1, 1, 1)
+minimizeButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+minimizeButton.Font = Enum.Font.GothamBlack
+minimizeButton.TextSize = 24
+minimizeButton.TextScaled = false
+Instance.new("UICorner", minimizeButton).CornerRadius = UDim.new(0, 6)
+
+--== FLOATING LOGO BUTTON ==--
+local logoButton = Instance.new("TextButton", screenGui)
+logoButton.Size = UDim2.new(0, 50, 0, 50)
+logoButton.Position = UDim2.new(0, 20, 1, -70)
+logoButton.Text = "🐾"
+logoButton.TextScaled = true
+logoButton.Font = Enum.Font.GothamBlack
+logoButton.TextColor3 = Color3.new(1, 1, 1)
+logoButton.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+logoButton.AutoButtonColor = false
+logoButton.BorderSizePixel = 0
+logoButton.Visible = false
+Instance.new("UICorner", logoButton).CornerRadius = UDim.new(1, 0)
+
+-- Logo drag logic
+local dragging = false
+local dragInput, dragStart, startPos
+
+logoButton.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = true
+		dragStart = input.Position
+		startPos = logoButton.Position
+
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+logoButton.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement then
+		dragInput = input
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if input == dragInput and dragging then
+		local delta = input.Position - dragStart
+		logoButton.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+logoButton.MouseButton1Click:Connect(function()
+	borderFrame.Visible = true
+	logoButton.Visible = false
+end)
+
+minimizeButton.MouseButton1Click:Connect(function()
+	borderFrame.Visible = false
+	logoButton.Visible = true
+end)
+
+--== PET POOLS ==--
+local petPools = {
+	["PRIMAL EGG"] = {"PARASAUROLOPHUS", "IGUANODON", "PACHYCEPHALOSAURUS", "DILOPHOSAURUS", "ANKYLOSAURUS", "SPINOSAURUS"},
+	["PREMIUM PRIMAL EGG"] = {"PARASAUROLOPHUS", "IGUANODON", "PACHYCEPHALOSAURUS", "DILOPHOSAURUS", "ANKYLOSAURUS", "SPINOSAURUS"},
+	["DINOSAUR EGG"] = {"RAPTOR", "TRICERATOPS", "STEGOSAURUS", "PTERODACTYL", "BRONTOSAURUS", "T-REX"},
+	["PARADISE EGG"] = {"OSTRICH", "PEACOCK", "CAPYBARA", "SCARLET MACAW", "MIMIC OCTOPUS"},
+	["OASIS EGG"] = {"MEERKAT", "SAND SNAKE", "AXOLOTL", "HYACINTH MACAW", "FENNEC FOX"},
+	["MYTHICAL EGG"] = {"RED FOX", "GREY MOUSE", "RED GIANT ANT", "SQUIRREL", "BROWN MOUSE"},
+	["BUG EGG"] = {"CATERPILLAR", "PRAYING MANTIS", "GIANT ANT", "DRAGONFLY", "SNAIL"},
+	["BEE EGG"] = {"BEE", "HONEY BEE", "BEAR BEE", "PETAL BEE", "QUEEN BEE"},
+	["ANTI-BEE EGG"] = {"DISCO BEE", "BUTTERFLY", "MOTH", "WASP", "TARANTULA HAWK"},
+	["NIGHT EGG"] = {"MOLE", "FROG", "RACCOON", "NIGHT OWL", "ECHO FROG", "HEDGEHOG"},
+	["RARE EGG"] = {"ORANGE TABBY", "SPOTTED DEER", "ROOSTER", "MONKEY"},
+	["UNCOMMON EGG"] = {"BLACK BUNNY", "CAT", "CHICKEN", "DEER"},
+	["COMMON EGG"] = {"BUNNY", "GOLDEN LAB", "DOG"},
+	["LEGENDARY EGG"] = {"COW", "SEA OTTER", "SILVER MONKEY", "TURTLE", "POLAR BEAR"},
+	["ZEN EGG"] = {"SHIBA INU", "NIHONZARU", "TANUKI", "TANCHOZURU", "KAPPA", "KITSUNE"}
+}
+
+local function getFakePetForEgg(eggName)
+	local pool = petPools[string.upper(eggName or "")]
+	if pool and #pool > 0 then
+		return pool[math.random(1, #pool)]
+	end
+	return "???"
+end
+
+local function getRandomKg()
+	local kg = math.random(100, 1090) / 100 -- 1.00 to 10.90
+	return string.format("%.2f KG", kg)
+end
+
+--== STATE ==--
+local showESP = true
+local espCache = {}
+local activeEggs = {}
+local eggPets = {}
+
+--== ESP LABEL CREATION ==--
+local function createEspLabel(egg, petName, petKg)
+	-- Remove previous ESP if exists
+	if espCache[egg] then
+		espCache[egg].Frame:Destroy()
+		espCache[egg] = nil
+	end
+
+	local espFrame = Instance.new("Frame")
+	espFrame.Size = UDim2.new(0, 210, 0, 46)
+	espFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+	espFrame.BackgroundTransparency = 0.15
+	Instance.new("UICorner", espFrame).CornerRadius = UDim.new(0, 10)
+	local stroke = Instance.new("UIStroke", espFrame)
+	stroke.Color = Color3.fromRGB(110, 170, 255)
+	stroke.Thickness = 2
+
+	-- Drop shadow effect
+	local shadow = Instance.new("Frame", espFrame)
+	shadow.Size = UDim2.new(1, 6, 1, 6)
+	shadow.Position = UDim2.new(0, 3, 0, 3)
+	shadow.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	shadow.BackgroundTransparency = 0.7
+	shadow.ZIndex = 0
+	Instance.new("UICorner", shadow).CornerRadius = UDim.new(0, 10)
+	shadow.Parent = espFrame
+
+	-- Egg Type
+	local eggLabel = Instance.new("TextLabel", espFrame)
+	eggLabel.Text = egg:GetAttribute("EggName") or "UNKNOWN"
+	eggLabel.Size = UDim2.new(1, -20, 0, 26)
+	eggLabel.Position = UDim2.new(0, 10, 0, 0)
+	eggLabel.BackgroundTransparency = 1
+	eggLabel.TextColor3 = Color3.fromRGB(255,255,255)
+	eggLabel.Font = Enum.Font.GothamBold
+	eggLabel.TextSize = 18
+	eggLabel.ZIndex = 2
+	eggLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+	-- Pet Name + KG
+	local petLabel = Instance.new("TextLabel", espFrame)
+	petLabel.Text = string.format("%s [%s]", petName, petKg or getRandomKg())
+	petLabel.Size = UDim2.new(1, -20, 0, 18)
+	petLabel.Position = UDim2.new(0, 10, 0, 28)
+	petLabel.BackgroundTransparency = 1
+	petLabel.TextColor3 = Color3.fromRGB(255, 255, 100)
+	petLabel.Font = Enum.Font.GothamBlack
+	petLabel.TextSize = 16
+	petLabel.ZIndex = 2
+	petLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+	espFrame.Visible = showESP
+	espFrame.Parent = screenGui
+
+	espCache[egg] = {Frame = espFrame, EggLabel = eggLabel, PetLabel = petLabel}
+end
+
+local function updateAllEsp()
+	for egg, _ in pairs(activeEggs) do
+		if not egg or not egg:IsDescendantOf(workspace) then continue end
+		local eggName = egg:GetAttribute("EggName") or "UNKNOWN"
+		local petName = eggPets[egg] or getFakePetForEgg(eggName)
+		local petKg = getRandomKg()
+		eggPets[egg] = petName
+		createEspLabel(egg, petName, petKg)
+	end
+end
+
+--== ESP RENDER STEP ==--
+RunService.RenderStepped:Connect(function()
+	for egg, cache in pairs(espCache) do
+		if not egg or not egg:IsDescendantOf(workspace) then
+			if cache and cache.Frame then cache.Frame.Visible = false end
+			continue
+		end
+		local pos, onScreen = currentCamera:WorldToViewportPoint(egg:GetPivot().Position + Vector3.new(0, 3.5, 0))
+		cache.Frame.Position = UDim2.new(0, pos.X - 105, 0, pos.Y - 46)
+		cache.Frame.Visible = onScreen and showESP
+	end
+end)
+
+local function AddEsp(egg)
+	if not egg:GetAttribute("EggName") then return end
+	activeEggs[egg] = egg
+	local petName = getFakePetForEgg(egg:GetAttribute("EggName"))
+	local petKg = getRandomKg()
+	eggPets[egg] = petName
+	createEspLabel(egg, petName, petKg)
+end
+
+local function RemoveEsp(egg)
+	if espCache[egg] and espCache[egg].Frame then
+		espCache[egg].Frame:Destroy()
+		espCache[egg] = nil
+	end
+	activeEggs[egg] = nil
+	eggPets[egg] = nil
+end
+
+CollectionService:GetInstanceAddedSignal("PetEggServer"):Connect(AddEsp)
+CollectionService:GetInstanceRemovedSignal("PetEggServer"):Connect(RemoveEsp)
+for _, egg in ipairs(CollectionService:GetTagged("PetEggServer")) do
+	AddEsp(egg)
+end
+
+--== TOGGLE LOGIC ==--
+espToggleBtn.MouseButton1Click:Connect(function()
+	showESP = not showESP
+	espToggleBtn.Text = showESP and "ESP: ENABLED" or "ESP: DISABLED"
+	espToggleBtn.TextColor3 = showESP and Color3.fromRGB(90,255,190) or Color3.fromRGB(255, 80, 80)
+	for _, cache in pairs(espCache) do
+		if cache and cache.Frame then
+			cache.Frame.Visible = showESP
+		end
+	end
+end)
+
+--== REROLL BUTTON LOGIC ==--
+rerollBtn.MouseButton1Click:Connect(function()
+	for egg, _ in pairs(activeEggs) do
+		local eggName = egg:GetAttribute("EggName") or "UNKNOWN"
+		local pool = petPools[string.upper(eggName or "")]
+		local priority = {}
+		-- Check for prioritized pets
+		if priorityInput.Text ~= "" then
+			for pet in string.gmatch(priorityInput.Text, "[^,]+") do
+				pet = pet:match("^%s*(.-)%s*$")
+				if pool and table.find(pool, pet:upper()) then
+					table.insert(priority, pet:upper())
+				end
+			end
+		end
+		local chosenPet
+		if #priority > 0 then
+			chosenPet = priority[math.random(1, #priority)]
+		else
+			chosenPet = getFakePetForEgg(eggName)
+		end
+		local petKg = getRandomKg()
+		eggPets[egg] = chosenPet
+		createEspLabel(egg, chosenPet, petKg)
+	end
+end)
+
+--== BUTTON HOVER EFFECTS ==--
+local function setBtnHover(btn, colorBase, colorHover, colorDown)
+	btn.MouseEnter:Connect(function()
+		TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundColor3 = colorHover}):Play()
+	end)
+	btn.MouseLeave:Connect(function()
+		TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundColor3 = colorBase}):Play()
+	end)
+	btn.MouseButton1Down:Connect(function()
+		TweenService:Create(btn, TweenInfo.new(0.1), {BackgroundColor3 = colorDown}):Play()
+	end)
+	btn.MouseButton1Up:Connect(function()
+		TweenService:Create(btn, TweenInfo.new(0.1), {BackgroundColor3 = colorHover}):Play()
+	end)
+end
+
+setBtnHover(espToggleBtn, Color3.fromRGB(35,35,35), Color3.fromRGB(45, 70, 55), Color3.fromRGB(60,120,80))
+setBtnHover(rerollBtn, Color3.fromRGB(35,35,35), Color3.fromRGB(60, 90, 130), Color3.fromRGB(110,170,255))
+
+--== INIT UI STATE ==--
+borderFrame.Visible = true
+mainFrame.Visible = true
+logoButton.Visible = false
